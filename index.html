@@ -85,7 +85,30 @@ let student='',state=null,idx=0,timerId=null,showingResult=null;
 function save(){if(storageOK){try{localStorage.setItem(key,JSON.stringify(memory));}catch(e){storageOK=false;}}}
 function getState(id){return memory[id]||(memory[id]={history:[],active:null,order:shuffle([0,1,2])});}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function positions(){let a;const labels=shuffle([0,1,2,3]);do{a=shuffle([0,0,0,1,1,1,2,2,3,3].map(i=>labels[i]));}while(a.some((v,i)=>i>1&&v===a[i-1]&&v===a[i-2]));return a;}
+// Variable answer frequencies and rejection of obvious repeated sequences.
+function positions(){
+  let a;
+  do {
+    a=Array.from({length:10},()=>Math.floor(Math.random()*4));
+  } while(hasVisiblePattern(a));
+  return a;
+}
+function hasVisiblePattern(a){
+  const counts=[0,0,0,0];
+  a.forEach(v=>counts[v]++);
+  if(counts.some(n=>n<1||n>4))return true;
+  if(a.some((v,i)=>i>=2&&v===a[i-1]&&v===a[i-2]))return true;
+  for(let size=2;size<=5;size++){
+    for(let start=0;start+2*size<=a.length;start++){
+      if(a.slice(start,start+size).every((v,j)=>v===a[start+size+j]))return true;
+    }
+  }
+  for(let start=0;start+4<=a.length;start++){
+    const b=a.slice(start,start+4);
+    if(b.every((v,j)=>v===j)||b.every((v,j)=>v===3-j))return true;
+  }
+  return false;
+}
 function generate(n){const variant=state.order[n-1];const p=positions();return shuffle(bank).map((group,i)=>{const q=group[variant];const choices=shuffle(q.wrong);choices.splice(p[i],0,q.correct);return {...q,choices};});}
 function elapsed(start){return Math.max(0,Math.floor((Date.now()-start)/1000));}
 function fmt(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return (h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
